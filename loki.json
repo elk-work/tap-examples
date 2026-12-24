@@ -1,0 +1,296 @@
+{
+  "schema_version": "customer-tap-v1",
+  "manifest": "signal_type: customer_loki\nname: Synthetic Loki Logs\ncategory: infrastructure\nversion: 1.0.0\nbase_url: https://logs.example.com\nheaders:\n  X-Scope-OrgID: synthetic-tenant\nauth:\n  kind: bearer\n  credential: token\ntest:\n  path: /ready\ndiscover:\n  resource_type: stream\n  config_key: streams\ncapabilities:\n  - key: logs\n    path: /loki/api/v1/query_range\n    query:\n      query: '{{app=\"synthetic\"}}'\n      direction: forward\n      start: '1790812800000000000'\n    page_size:\n      param: limit\n      max: 10000\n    pagination:\n      kind: since_timestamp\n      param: start\n      format: epoch_ns\n      until_param: end\n    cursor:\n      field: timestamp\n    record:\n      entity: log_entry\n      stream_values: {}\n      items: data.result\n      id: id\n      created_at: timestamp\n",
+  "fixtures": {
+    "synthetic": true,
+    "configuration": {
+      "streams": [
+        "synthetic"
+      ]
+    },
+    "resources": [
+      "synthetic"
+    ],
+    "exchanges": [
+      {
+        "url": "https://logs.example.com/ready",
+        "status": 200,
+        "body": {}
+      },
+      {
+        "url": "https://logs.example.com/loki/api/v1/query_range?query=%7Bapp%3D%22synthetic%22%7D&direction=forward&start=1790812800000000000&limit=3",
+        "status": 200,
+        "body": {
+          "status": "success",
+          "data": {
+            "resultType": "streams",
+            "result": [
+              {
+                "stream": {
+                  "app": "synthetic"
+                },
+                "values": [
+                  [
+                    "1790812800000000001",
+                    "invented line 1"
+                  ],
+                  [
+                    "1790812800000000002",
+                    "invented line 2",
+                    {
+                      "trace": "synthetic"
+                    }
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "url": "https://logs.example.com/loki/api/v1/query_range?query=%7Bapp%3D%22synthetic%22%7D&direction=forward&start=1790812800000000000&limit=2",
+        "status": 200,
+        "body": {
+          "status": "success",
+          "data": {
+            "resultType": "streams",
+            "result": [
+              {
+                "stream": {
+                  "app": "synthetic"
+                },
+                "values": [
+                  [
+                    "1790812800000000001",
+                    "invented line 1"
+                  ],
+                  [
+                    "1790812800000000002",
+                    "invented line 2",
+                    {
+                      "trace": "synthetic"
+                    }
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "url": "https://logs.example.com/loki/api/v1/query_range?query=%7Bapp%3D%22synthetic%22%7D&direction=forward&start=1790812800000000002&limit=3",
+        "status": 200,
+        "body": {
+          "status": "success",
+          "data": {
+            "resultType": "streams",
+            "result": [
+              {
+                "stream": {
+                  "app": "synthetic"
+                },
+                "values": [
+                  [
+                    "1790812800000000002",
+                    "invented line 2",
+                    {
+                      "trace": "synthetic"
+                    }
+                  ],
+                  [
+                    "1790812800000000003",
+                    "invented line 3"
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "fetches": [
+      {
+        "resource": "synthetic",
+        "capability": "logs",
+        "limit": 3,
+        "cursor": "",
+        "ids": [
+          "d90b0026bd08655d8c3f6c867e031285621409d57c7addbc2f1cd7a9a224d117",
+          "e4e156385865e3c914a4390a8db151584fe54c6e1ae3e13899e5bcd5fca6e11b"
+        ],
+        "records": [
+          {
+            "entity": "log_entry",
+            "id": "d90b0026bd08655d8c3f6c867e031285621409d57c7addbc2f1cd7a9a224d117",
+            "created_at": "2026-10-01T00:00:00.000000001Z",
+            "updated_at": "",
+            "payload": {
+              "id": "d90b0026bd08655d8c3f6c867e031285621409d57c7addbc2f1cd7a9a224d117",
+              "timestamp": "2026-10-01T00:00:00.000000001Z",
+              "line": "invented line 1",
+              "labels": {
+                "app": "synthetic"
+              },
+              "metadata": {}
+            }
+          },
+          {
+            "entity": "log_entry",
+            "id": "e4e156385865e3c914a4390a8db151584fe54c6e1ae3e13899e5bcd5fca6e11b",
+            "created_at": "2026-10-01T00:00:00.000000002Z",
+            "updated_at": "",
+            "payload": {
+              "id": "e4e156385865e3c914a4390a8db151584fe54c6e1ae3e13899e5bcd5fca6e11b",
+              "timestamp": "2026-10-01T00:00:00.000000002Z",
+              "line": "invented line 2",
+              "labels": {
+                "app": "synthetic"
+              },
+              "metadata": {
+                "trace": "synthetic"
+              }
+            }
+          }
+        ],
+        "created_at": [
+          "2026-10-01T00:00:00.000000001Z",
+          "2026-10-01T00:00:00.000000002Z"
+        ],
+        "next_cursor": "",
+        "checkpoint": "2026-10-01T00:00:00.000000002Z",
+        "complete": true
+      },
+      {
+        "resource": "synthetic",
+        "capability": "logs",
+        "limit": 2,
+        "cursor": "",
+        "ids": [
+          "d90b0026bd08655d8c3f6c867e031285621409d57c7addbc2f1cd7a9a224d117",
+          "e4e156385865e3c914a4390a8db151584fe54c6e1ae3e13899e5bcd5fca6e11b"
+        ],
+        "records": [
+          {
+            "entity": "log_entry",
+            "id": "d90b0026bd08655d8c3f6c867e031285621409d57c7addbc2f1cd7a9a224d117",
+            "created_at": "2026-10-01T00:00:00.000000001Z",
+            "updated_at": "",
+            "payload": {
+              "id": "d90b0026bd08655d8c3f6c867e031285621409d57c7addbc2f1cd7a9a224d117",
+              "timestamp": "2026-10-01T00:00:00.000000001Z",
+              "line": "invented line 1",
+              "labels": {
+                "app": "synthetic"
+              },
+              "metadata": {}
+            }
+          },
+          {
+            "entity": "log_entry",
+            "id": "e4e156385865e3c914a4390a8db151584fe54c6e1ae3e13899e5bcd5fca6e11b",
+            "created_at": "2026-10-01T00:00:00.000000002Z",
+            "updated_at": "",
+            "payload": {
+              "id": "e4e156385865e3c914a4390a8db151584fe54c6e1ae3e13899e5bcd5fca6e11b",
+              "timestamp": "2026-10-01T00:00:00.000000002Z",
+              "line": "invented line 2",
+              "labels": {
+                "app": "synthetic"
+              },
+              "metadata": {
+                "trace": "synthetic"
+              }
+            }
+          }
+        ],
+        "created_at": [
+          "2026-10-01T00:00:00.000000001Z",
+          "2026-10-01T00:00:00.000000002Z"
+        ],
+        "next_cursor": "2026-10-01T00:00:00.000000002Z",
+        "checkpoint": "2026-10-01T00:00:00.000000002Z",
+        "complete": false
+      },
+      {
+        "resource": "synthetic",
+        "capability": "logs",
+        "limit": 3,
+        "cursor": "2026-10-01T00:00:00.000000002Z",
+        "ids": [
+          "e4e156385865e3c914a4390a8db151584fe54c6e1ae3e13899e5bcd5fca6e11b",
+          "915f2d535cc573675e64fcf7da8a106ac6aed4af5784d15a40bd4d18db112b14"
+        ],
+        "records": [
+          {
+            "entity": "log_entry",
+            "id": "e4e156385865e3c914a4390a8db151584fe54c6e1ae3e13899e5bcd5fca6e11b",
+            "created_at": "2026-10-01T00:00:00.000000002Z",
+            "updated_at": "",
+            "payload": {
+              "id": "e4e156385865e3c914a4390a8db151584fe54c6e1ae3e13899e5bcd5fca6e11b",
+              "timestamp": "2026-10-01T00:00:00.000000002Z",
+              "line": "invented line 2",
+              "labels": {
+                "app": "synthetic"
+              },
+              "metadata": {
+                "trace": "synthetic"
+              }
+            }
+          },
+          {
+            "entity": "log_entry",
+            "id": "915f2d535cc573675e64fcf7da8a106ac6aed4af5784d15a40bd4d18db112b14",
+            "created_at": "2026-10-01T00:00:00.000000003Z",
+            "updated_at": "",
+            "payload": {
+              "id": "915f2d535cc573675e64fcf7da8a106ac6aed4af5784d15a40bd4d18db112b14",
+              "timestamp": "2026-10-01T00:00:00.000000003Z",
+              "line": "invented line 3",
+              "labels": {
+                "app": "synthetic"
+              },
+              "metadata": {}
+            }
+          }
+        ],
+        "created_at": [
+          "2026-10-01T00:00:00.000000002Z",
+          "2026-10-01T00:00:00.000000003Z"
+        ],
+        "next_cursor": "",
+        "checkpoint": "2026-10-01T00:00:00.000000003Z",
+        "complete": true
+      }
+    ]
+  },
+  "view_corpus": [
+    {
+      "name": "logs",
+      "dataset": "logs",
+      "fields": [
+        {
+          "name": "timestamp",
+          "type": "timestamp"
+        },
+        {
+          "name": "line",
+          "type": "text"
+        },
+        {
+          "name": "app",
+          "type": "text",
+          "path": "labels.app"
+        }
+      ]
+    }
+  ],
+  "connection_requirements": {
+    "credential": "token",
+    "mode": "pasted_api_key",
+    "read_scopes": [
+      "read"
+    ],
+    "instructions": "Use your own read-only bearer token; all fixture data is invented."
+  }
+}

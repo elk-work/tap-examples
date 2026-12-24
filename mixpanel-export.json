@@ -1,0 +1,176 @@
+{
+  "schema_version": "customer-tap-v1",
+  "manifest": "signal_type: customer_mixpanel_export\nname: Mixpanel Raw Export\ncategory: product\nversion: 1.0.0\nbase_url: https://data.mixpanel.com\nauth:\n  kind: basic\n  credential: service_account\ntest:\n  path: /api/2.0/export\n  query:\n    project_id: '1234567'\n    from_date: '2011-07-10'\n    to_date: '2011-07-17'\n  status: 200\ndiscover:\n  resource_type: project\n  config_key: projects\ncapabilities:\n  - key: events\n    path: /api/2.0/export\n    query:\n      project_id: '1234567'\n    page_size:\n      param: limit\n      max: 10000\n    pagination:\n      kind: since_timestamp\n      param: from_date\n      format: date\n      until_param: to_date\n    cursor:\n      field: properties.time\n    record:\n      entity: event\n      json_lines: {}\n      id: properties.$insert_id\n      created_at: properties.time\n",
+  "fixtures": {
+    "synthetic": true,
+    "configuration": {
+      "projects": [
+        "example-workspace"
+      ]
+    },
+    "resources": [
+      "example-workspace"
+    ],
+    "exchanges": [
+      {
+        "url": "https://data.mixpanel.com/api/2.0/export?from_date=2011-07-10&project_id=1234567&to_date=2011-07-17",
+        "status": 200,
+        "body": "{\"event\": \"Widget Opened\", \"properties\": {\"time\": 1790812800, \"$insert_id\": \"aaaa1111-0001\", \"workspace\": \"example-workspace\", \"plan_tier\": \"starter\"}}\n"
+      },
+      {
+        "url": "https://data.mixpanel.com/api/2.0/export?limit=3&project_id=1234567",
+        "status": 200,
+        "body": "{\"event\": \"Widget Opened\", \"properties\": {\"time\": 1790812800, \"$insert_id\": \"aaaa1111-0001\", \"workspace\": \"example-workspace\", \"plan_tier\": \"starter\"}}\r\n\n{\"event\": \"Widget Shared\", \"properties\": {\"time\": 1790899200, \"$insert_id\": \"aaaa1111-0002\", \"workspace\": \"example-workspace\", \"plan_tier\": \"starter\"}}"
+      },
+      {
+        "url": "https://data.mixpanel.com/api/2.0/export?limit=2&project_id=1234567",
+        "status": 200,
+        "body": "{\"event\": \"Widget Opened\", \"properties\": {\"time\": 1790812800, \"$insert_id\": \"aaaa1111-0001\", \"workspace\": \"example-workspace\", \"plan_tier\": \"starter\"}}\n{\"event\": \"Widget Shared\", \"properties\": {\"time\": 1790899200, \"$insert_id\": \"aaaa1111-0002\", \"workspace\": \"example-workspace\", \"plan_tier\": \"starter\"}}\n"
+      },
+      {
+        "url": "https://data.mixpanel.com/api/2.0/export?from_date=2026-10-02&limit=2&project_id=1234567",
+        "status": 200,
+        "body": "{\"event\": \"Widget Archived\", \"properties\": {\"time\": 1790985600, \"$insert_id\": \"aaaa1111-0003\", \"workspace\": \"example-workspace\", \"plan_tier\": \"growth\"}}\n"
+      }
+    ],
+    "fetches": [
+      {
+        "resource": "example-workspace",
+        "capability": "events",
+        "limit": 3,
+        "ids": [
+          "aaaa1111-0001",
+          "aaaa1111-0002"
+        ],
+        "created_at": [
+          "2026-10-01T00:00:00Z",
+          "2026-10-02T00:00:00Z"
+        ],
+        "next_cursor": "",
+        "checkpoint": "2026-10-02T00:00:00Z",
+        "complete": true,
+        "records": [
+          {
+            "entity": "event",
+            "id": "aaaa1111-0001",
+            "created_at": "2026-10-01T00:00:00Z",
+            "updated_at": "",
+            "payload": {
+              "event": "Widget Opened",
+              "properties": {
+                "time": 1790812800,
+                "$insert_id": "aaaa1111-0001",
+                "workspace": "example-workspace",
+                "plan_tier": "starter"
+              }
+            }
+          },
+          {
+            "entity": "event",
+            "id": "aaaa1111-0002",
+            "created_at": "2026-10-02T00:00:00Z",
+            "updated_at": "",
+            "payload": {
+              "event": "Widget Shared",
+              "properties": {
+                "time": 1790899200,
+                "$insert_id": "aaaa1111-0002",
+                "workspace": "example-workspace",
+                "plan_tier": "starter"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "resource": "example-workspace",
+        "capability": "events",
+        "limit": 2,
+        "ids": [
+          "aaaa1111-0001",
+          "aaaa1111-0002"
+        ],
+        "created_at": [
+          "2026-10-01T00:00:00Z",
+          "2026-10-02T00:00:00Z"
+        ],
+        "next_cursor": "2026-10-02T00:00:00Z",
+        "checkpoint": "2026-10-02T00:00:00Z",
+        "complete": false,
+        "records": [
+          {
+            "entity": "event",
+            "id": "aaaa1111-0001",
+            "created_at": "2026-10-01T00:00:00Z",
+            "updated_at": "",
+            "payload": {
+              "event": "Widget Opened",
+              "properties": {
+                "time": 1790812800,
+                "$insert_id": "aaaa1111-0001",
+                "workspace": "example-workspace",
+                "plan_tier": "starter"
+              }
+            }
+          },
+          {
+            "entity": "event",
+            "id": "aaaa1111-0002",
+            "created_at": "2026-10-02T00:00:00Z",
+            "updated_at": "",
+            "payload": {
+              "event": "Widget Shared",
+              "properties": {
+                "time": 1790899200,
+                "$insert_id": "aaaa1111-0002",
+                "workspace": "example-workspace",
+                "plan_tier": "starter"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "resource": "example-workspace",
+        "capability": "events",
+        "limit": 2,
+        "cursor": "2026-10-02T00:00:00Z",
+        "ids": [
+          "aaaa1111-0003"
+        ],
+        "created_at": [
+          "2026-10-03T00:00:00Z"
+        ],
+        "next_cursor": "",
+        "checkpoint": "2026-10-03T00:00:00Z",
+        "complete": true,
+        "records": [
+          {
+            "entity": "event",
+            "id": "aaaa1111-0003",
+            "created_at": "2026-10-03T00:00:00Z",
+            "updated_at": "",
+            "payload": {
+              "event": "Widget Archived",
+              "properties": {
+                "time": 1790985600,
+                "$insert_id": "aaaa1111-0003",
+                "workspace": "example-workspace",
+                "plan_tier": "growth"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "view_corpus": [],
+  "connection_requirements": {
+    "credential": "service_account",
+    "mode": "pasted_api_key",
+    "read_scopes": [
+      "read"
+    ],
+    "instructions": "Paste your own Mixpanel service-account credential as username:secret in Elk. Every event in these fixtures is invented."
+  }
+}

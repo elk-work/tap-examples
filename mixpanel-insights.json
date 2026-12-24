@@ -1,0 +1,241 @@
+{
+  "schema_version": "customer-tap-v1",
+  "manifest": "signal_type: customer_mixpanel\nname: Mixpanel\ncategory: product\nversion: 1.0.0\nbase_url: https://mixpanel.com\nauth:\n  kind: basic\n  credential: api_key\ntest:\n  path: /api/query/insights\n  query:\n    project_id: '1234567'\n  status: 200\ndiscover:\n  resource_type: project\n  config_key: projects\ncapabilities:\n  - key: insights\n    path: /api/query/insights\n    query:\n      project_id: '1234567'\n    pagination:\n      kind: none\n    record:\n      entity: insights\n      items: 'series'\n      id: row_id\n      date_keys:\n        date_field: date\n        value_field: value\n        id_field: row_id\n        series_field: series\n  - key: segmentation\n    path: /api/query/segmentation\n    query:\n      project_id: '1234567'\n    pagination:\n      kind: none\n    record:\n      entity: segmentation\n      items: 'data.values'\n      id: row_id\n      date_keys:\n        date_field: date\n        value_field: value\n        id_field: row_id\n        series_field: series\n  - key: funnels\n    path: /api/query/funnels\n    query:\n      project_id: '1234567'\n    pagination:\n      kind: none\n    record:\n      entity: funnels\n      items: 'data'\n      id: row_id\n      date_keys:\n        date_field: date\n        value_field: value\n        id_field: row_id\n  - key: retention\n    path: /api/query/retention\n    query:\n      project_id: '1234567'\n    pagination:\n      kind: none\n    record:\n      entity: retention\n      items: ''\n      id: row_id\n      date_keys:\n        date_field: date\n        value_field: value\n        id_field: row_id\n",
+  "fixtures": {
+    "synthetic": true,
+    "configuration": {
+      "projects": [
+        "demo"
+      ]
+    },
+    "resources": [
+      "demo"
+    ],
+    "exchanges": [
+      {
+        "url": "https://mixpanel.com/api/query/insights?project_id=1234567",
+        "status": 200,
+        "body": {}
+      },
+      {
+        "url": "https://mixpanel.com/api/query/insights?project_id=1234567",
+        "status": 200,
+        "body": {
+          "series": {
+            "Signup": {
+              "2026-10-01": 12,
+              "2026-10-02": 18
+            }
+          }
+        }
+      },
+      {
+        "url": "https://mixpanel.com/api/query/segmentation?project_id=1234567",
+        "status": 200,
+        "body": {
+          "data": {
+            "values": {
+              "US": {
+                "2026-10-01": 7,
+                "2026-10-02": 9
+              }
+            }
+          }
+        }
+      },
+      {
+        "url": "https://mixpanel.com/api/query/funnels?project_id=1234567",
+        "status": 200,
+        "body": {
+          "data": {
+            "2026-10-01": {
+              "steps": [
+                {
+                  "event": "Signup",
+                  "count": 12
+                },
+                {
+                  "event": "Purchase",
+                  "count": 4
+                }
+              ],
+              "analysis": {
+                "completion": 0.333
+              }
+            }
+          }
+        }
+      },
+      {
+        "url": "https://mixpanel.com/api/query/retention?project_id=1234567",
+        "status": 200,
+        "body": {
+          "2026-10-01": {
+            "first": 12,
+            "counts": [
+              12,
+              4,
+              2
+            ]
+          }
+        }
+      }
+    ],
+    "fetches": [
+      {
+        "resource": "demo",
+        "capability": "insights",
+        "limit": 10,
+        "ids": [
+          "[\"Signup\",\"2026-10-01\"]",
+          "[\"Signup\",\"2026-10-02\"]"
+        ],
+        "complete": true,
+        "next_cursor": "",
+        "checkpoint": "",
+        "records": [
+          {
+            "entity": "insights",
+            "id": "[\"Signup\",\"2026-10-01\"]",
+            "created_at": "",
+            "updated_at": "",
+            "payload": {
+              "date": "2026-10-01",
+              "value": 12,
+              "row_id": "[\"Signup\",\"2026-10-01\"]",
+              "series": "Signup"
+            }
+          },
+          {
+            "entity": "insights",
+            "id": "[\"Signup\",\"2026-10-02\"]",
+            "created_at": "",
+            "updated_at": "",
+            "payload": {
+              "date": "2026-10-02",
+              "value": 18,
+              "row_id": "[\"Signup\",\"2026-10-02\"]",
+              "series": "Signup"
+            }
+          }
+        ]
+      },
+      {
+        "resource": "demo",
+        "capability": "segmentation",
+        "limit": 10,
+        "ids": [
+          "[\"US\",\"2026-10-01\"]",
+          "[\"US\",\"2026-10-02\"]"
+        ],
+        "complete": true,
+        "next_cursor": "",
+        "checkpoint": "",
+        "records": [
+          {
+            "entity": "segmentation",
+            "id": "[\"US\",\"2026-10-01\"]",
+            "created_at": "",
+            "updated_at": "",
+            "payload": {
+              "date": "2026-10-01",
+              "value": 7,
+              "row_id": "[\"US\",\"2026-10-01\"]",
+              "series": "US"
+            }
+          },
+          {
+            "entity": "segmentation",
+            "id": "[\"US\",\"2026-10-02\"]",
+            "created_at": "",
+            "updated_at": "",
+            "payload": {
+              "date": "2026-10-02",
+              "value": 9,
+              "row_id": "[\"US\",\"2026-10-02\"]",
+              "series": "US"
+            }
+          }
+        ]
+      },
+      {
+        "resource": "demo",
+        "capability": "funnels",
+        "limit": 10,
+        "ids": [
+          "2026-10-01"
+        ],
+        "complete": true,
+        "next_cursor": "",
+        "checkpoint": "",
+        "records": [
+          {
+            "entity": "funnels",
+            "id": "2026-10-01",
+            "created_at": "",
+            "updated_at": "",
+            "payload": {
+              "date": "2026-10-01",
+              "value": {
+                "steps": [
+                  {
+                    "event": "Signup",
+                    "count": 12
+                  },
+                  {
+                    "event": "Purchase",
+                    "count": 4
+                  }
+                ],
+                "analysis": {
+                  "completion": 0.333
+                }
+              },
+              "row_id": "2026-10-01"
+            }
+          }
+        ]
+      },
+      {
+        "resource": "demo",
+        "capability": "retention",
+        "limit": 10,
+        "ids": [
+          "2026-10-01"
+        ],
+        "complete": true,
+        "next_cursor": "",
+        "checkpoint": "",
+        "records": [
+          {
+            "entity": "retention",
+            "id": "2026-10-01",
+            "created_at": "",
+            "updated_at": "",
+            "payload": {
+              "date": "2026-10-01",
+              "value": {
+                "first": 12,
+                "counts": [
+                  12,
+                  4,
+                  2
+                ]
+              },
+              "row_id": "2026-10-01"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "view_corpus": [],
+  "connection_requirements": {
+    "credential": "api_key",
+    "mode": "pasted_api_key",
+    "read_scopes": [
+      "read"
+    ],
+    "instructions": "Paste your own API key in Elk. Fixtures are synthetic."
+  }
+}

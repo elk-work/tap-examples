@@ -1,0 +1,577 @@
+{
+  "schema_version": "customer-twoway-v1",
+  "read": {
+    "schema_version": "customer-tap-v1",
+    "manifest": "signal_type: customer_jira_twoway\nname: Jira\ncategory: collaboration\nversion: 1.0.0\nbase_url: https://example.atlassian.net\nauth:\n  kind: basic\n  credential: api_token\ntest:\n  path: /rest/api/3/myself\n  status: 200\n  json_field: accountId\ndiscover:\n  resource_type: site\n  config_key: sites\ncapabilities:\n  - key: projects\n    path: /rest/api/3/project/search\n    pagination:\n      kind: none\n    record:\n      entity: project\n      items: values\n      id: id\n  - key: elk_issues_changed\n    path: /rest/api/3/search/jql\n    query:\n      jql: labels = elk ORDER BY updated DESC\n      fields: summary,status,labels,updated\n    pagination:\n      kind: none\n    record:\n      entity: issue\n      items: issues\n      id: id\n",
+    "fixtures": {
+      "synthetic": true,
+      "configuration": {
+        "sites": [
+          "example"
+        ]
+      },
+      "resources": [
+        "example"
+      ],
+      "exchanges": [
+        {
+          "url": "https://example.atlassian.net/rest/api/3/myself",
+          "status": 200,
+          "body": {
+            "accountId": "synthetic-account"
+          }
+        },
+        {
+          "url": "https://example.atlassian.net/rest/api/3/project/search",
+          "status": 200,
+          "body": {
+            "values": [
+              {
+                "id": "10000",
+                "key": "SCRUM",
+                "name": "Scrum"
+              }
+            ]
+          }
+        },
+        {
+          "url": "https://example.atlassian.net/rest/api/3/search/jql?fields=summary%2Cstatus%2Clabels%2Cupdated&jql=labels+%3D+elk+ORDER+BY+updated+DESC",
+          "status": 200,
+          "body": {
+            "issues": [
+              {
+                "id": "10042",
+                "key": "SCRUM-5",
+                "fields": {
+                  "summary": "Elk #12 · Ship the weekly report",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  },
+                  "labels": [
+                    "elk",
+                    "elk-task-t12"
+                  ],
+                  "updated": "2026-11-20T10:00:00.000+0000"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "fetches": [
+        {
+          "resource": "example",
+          "capability": "projects",
+          "limit": 50,
+          "ids": [
+            "10000"
+          ],
+          "next_cursor": "",
+          "checkpoint": "",
+          "complete": true,
+          "records": [
+            {
+              "entity": "project",
+              "id": "10000",
+              "created_at": "",
+              "updated_at": "",
+              "payload": {
+                "id": "10000",
+                "key": "SCRUM",
+                "name": "Scrum"
+              }
+            }
+          ]
+        },
+        {
+          "resource": "example",
+          "capability": "elk_issues_changed",
+          "limit": 50,
+          "ids": [
+            "10042"
+          ],
+          "next_cursor": "",
+          "checkpoint": "",
+          "complete": true,
+          "records": [
+            {
+              "entity": "issue",
+              "id": "10042",
+              "created_at": "",
+              "updated_at": "",
+              "payload": {
+                "id": "10042",
+                "key": "SCRUM-5",
+                "fields": {
+                  "summary": "Elk #12 · Ship the weekly report",
+                  "status": {
+                    "name": "To Do",
+                    "statusCategory": {
+                      "key": "new"
+                    }
+                  },
+                  "labels": [
+                    "elk",
+                    "elk-task-t12"
+                  ],
+                  "updated": "2026-11-20T10:00:00.000+0000"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "view_corpus": [
+      {
+        "name": "jira_issues",
+        "dataset": "elk_issues_changed",
+        "fields": [
+          {
+            "name": "key",
+            "type": "text"
+          },
+          {
+            "name": "summary",
+            "type": "text",
+            "path": "fields.summary"
+          }
+        ]
+      }
+    ],
+    "connection_requirements": {
+      "credential": "api_token",
+      "mode": "pasted_api_key",
+      "read_scopes": [
+        "read"
+      ],
+      "instructions": "Paste your Atlassian email and an API token as email:token."
+    }
+  },
+  "objects": [
+    {
+      "kind": "issue",
+      "id": {
+        "path": "id",
+        "pattern": "[0-9]+"
+      },
+      "key": {
+        "path": "key",
+        "pattern": "[A-Z][A-Z0-9_]+-[0-9]+"
+      },
+      "url": "https://example.atlassian.net/browse/{twin.key}",
+      "container": {
+        "kind": "project",
+        "discover": "projects",
+        "id": {
+          "pattern": "[0-9]+"
+        },
+        "params": {
+          "issue_type_id": "[0-9]+"
+        }
+      }
+    }
+  ],
+  "sync_reads": {
+    "get": {
+      "path": "/rest/api/3/issue/{twin.id}",
+      "query": {
+        "fields": "summary,description,status,labels"
+      },
+      "category": {
+        "path": "fields.status.statusCategory.key"
+      }
+    },
+    "changed_since": {
+      "capability": "elk_issues_changed"
+    },
+    "transitions": {
+      "path": "/rest/api/3/issue/{twin.id}/transitions",
+      "category": {
+        "path": "to.statusCategory.key"
+      }
+    }
+  },
+  "write": [
+    {
+      "key": "create",
+      "method": "POST",
+      "path": "/rest/api/3/issue",
+      "body": {
+        "fields": {
+          "project": {
+            "id": "{container.id}"
+          },
+          "issuetype": {
+            "id": "{container.param.issue_type_id}"
+          },
+          "summary": "{elk.title_with_ref | max 255}",
+          "description": "{elk.description | adf}",
+          "labels": [
+            "elk",
+            "{elk.twin_label}"
+          ]
+        }
+      },
+      "returns": {
+        "id": "id",
+        "key": "key"
+      }
+    },
+    {
+      "key": "update",
+      "method": "PUT",
+      "path": "/rest/api/3/issue/{twin.id}",
+      "body": {
+        "fields": {
+          "summary": "{elk.title_with_ref | max 255}",
+          "description": "{elk.description | adf}"
+        }
+      },
+      "sends_only_changed": true
+    },
+    {
+      "key": "set_state",
+      "method": "POST",
+      "path": "/rest/api/3/issue/{twin.id}/transitions",
+      "body": {
+        "transition": {
+          "id": "{resolve.transition}"
+        }
+      },
+      "resolve": {
+        "name": "transition",
+        "read": "transitions",
+        "items": "transitions",
+        "match": "to.statusCategory.key",
+        "equals": "{elk.state_category}",
+        "value": "id"
+      }
+    },
+    {
+      "key": "mark_deleted",
+      "method": "PUT",
+      "path": "/rest/api/3/issue/{twin.id}",
+      "body": {
+        "update": {
+          "labels": [
+            {
+              "add": "elk-deleted"
+            }
+          ]
+        },
+        "fields": {
+          "description": "{elk.description | adf | banner deleted}"
+        }
+      }
+    }
+  ],
+  "fields": [
+    {
+      "name": "title",
+      "owner": "elk",
+      "direction": "both"
+    },
+    {
+      "name": "description",
+      "owner": "elk",
+      "direction": "both"
+    },
+    {
+      "name": "state",
+      "owner": "tool",
+      "direction": "both"
+    },
+    {
+      "name": "status_detail",
+      "owner": "tool",
+      "direction": "tool_to_elk"
+    }
+  ],
+  "write_fixtures": [
+    {
+      "action": "create",
+      "task": {
+        "id": "t12",
+        "number": 12,
+        "title": "Ship the weekly report",
+        "description": "Collect the numbers.\n\nSend them on Friday.",
+        "url": "https://elk.example.com/tasks/t12",
+        "camp": "Reporting",
+        "workspace": "Example",
+        "state": "open"
+      },
+      "container": {
+        "id": "10000",
+        "params": {
+          "issue_type_id": "10001"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/3/issue",
+        "body": {
+          "fields": {
+            "project": {
+              "id": "10000"
+            },
+            "issuetype": {
+              "id": "10001"
+            },
+            "summary": "Elk #12 · Ship the weekly report",
+            "description": {
+              "type": "doc",
+              "version": 1,
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Collect the numbers."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Send them on Friday."
+                    }
+                  ]
+                }
+              ]
+            },
+            "labels": [
+              "elk",
+              "elk-task-t12"
+            ]
+          }
+        }
+      },
+      "reply": {
+        "status": 201,
+        "body": {
+          "id": "10042",
+          "key": "SCRUM-5",
+          "self": "https://example.atlassian.net/rest/api/3/issue/10042"
+        }
+      },
+      "returns": {
+        "id": "10042",
+        "key": "SCRUM-5"
+      }
+    },
+    {
+      "action": "update",
+      "task": {
+        "id": "t12",
+        "number": 12,
+        "title": "Ship the weekly report",
+        "description": "Collect the numbers.\n\nSend them on Friday.",
+        "url": "https://elk.example.com/tasks/t12",
+        "camp": "Reporting",
+        "workspace": "Example",
+        "state": "open"
+      },
+      "twin": {
+        "id": "10042",
+        "key": "SCRUM-5"
+      },
+      "container": {
+        "id": "10000",
+        "params": {
+          "issue_type_id": "10001"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "path": "/rest/api/3/issue/10042",
+        "body": {
+          "fields": {
+            "summary": "Elk #12 · Ship the weekly report",
+            "description": {
+              "type": "doc",
+              "version": 1,
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Collect the numbers."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Send them on Friday."
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "reply": {
+        "status": 204
+      }
+    },
+    {
+      "action": "set_state",
+      "task": {
+        "id": "t12",
+        "number": 12,
+        "title": "Ship the weekly report",
+        "description": "Collect the numbers.\n\nSend them on Friday.",
+        "url": "https://elk.example.com/tasks/t12",
+        "camp": "Reporting",
+        "workspace": "Example",
+        "state": "done"
+      },
+      "twin": {
+        "id": "10042",
+        "key": "SCRUM-5"
+      },
+      "container": {
+        "id": "10000",
+        "params": {
+          "issue_type_id": "10001"
+        }
+      },
+      "resolve": {
+        "path": "/rest/api/3/issue/10042/transitions",
+        "reply": {
+          "transitions": [
+            {
+              "id": "11",
+              "to": {
+                "statusCategory": {
+                  "key": "new"
+                }
+              }
+            },
+            {
+              "id": "21",
+              "to": {
+                "statusCategory": {
+                  "key": "indeterminate"
+                }
+              }
+            },
+            {
+              "id": "31",
+              "to": {
+                "statusCategory": {
+                  "key": "done"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/3/issue/10042/transitions",
+        "body": {
+          "transition": {
+            "id": "31"
+          }
+        }
+      },
+      "reply": {
+        "status": 204
+      }
+    },
+    {
+      "action": "mark_deleted",
+      "task": {
+        "id": "t12",
+        "number": 12,
+        "title": "Ship the weekly report",
+        "description": "Collect the numbers.\n\nSend them on Friday.",
+        "url": "https://elk.example.com/tasks/t12",
+        "camp": "Reporting",
+        "workspace": "Example",
+        "state": "open"
+      },
+      "twin": {
+        "id": "10042",
+        "key": "SCRUM-5"
+      },
+      "container": {
+        "id": "10000",
+        "params": {
+          "issue_type_id": "10001"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "path": "/rest/api/3/issue/10042",
+        "body": {
+          "update": {
+            "labels": [
+              {
+                "add": "elk-deleted"
+              }
+            ]
+          },
+          "fields": {
+            "description": {
+              "type": "doc",
+              "version": 1,
+              "content": [
+                {
+                  "type": "panel",
+                  "attrs": {
+                    "panelType": "warning"
+                  },
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Deleted in Elk."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Collect the numbers."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Send them on Friday."
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "reply": {
+        "status": 204
+      }
+    }
+  ]
+}

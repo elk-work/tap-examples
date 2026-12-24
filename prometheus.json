@@ -1,0 +1,377 @@
+{
+  "schema_version": "customer-tap-v1",
+  "manifest": "signal_type: customer_prometheus\nname: Prometheus\ncategory: infrastructure\nversion: 0.1.0\nbase_url: https://prometheus.example.com\nheaders:\n  Accept: application/json\nauth:\n  kind: basic\n  credential: service_account\ntest:\n  path: /api/v1/status/buildinfo\n  status: 200\n  json_field: data.version\ndiscover:\n  resource_type: prometheus\n  config_key: servers\ncapabilities:\n  - key: up\n    description: Whether each scrape target answered its last scrape, one sample per target per refresh\n    path: /api/v1/query\n    query:\n      query: up\n    pagination:\n      kind: none\n    record:\n      entity: up\n      items: data.result\n      metric_samples: {}\n      id: id\n      created_at: timestamp\n  - key: request_rate\n    description: Successful HTTP requests per second by job, averaged over the half hour between refreshes\n    path: /api/v1/query\n    query:\n      query: 'sum by (job) (rate(http_requests_total{{code=\"200\"}}[30m]))'\n    pagination:\n      kind: none\n    record:\n      entity: request_rate\n      items: data.result\n      metric_samples: {}\n      id: id\n      created_at: timestamp\n  - key: targets\n    description: Scrape targets with health, last scrape time and last error\n    path: /api/v1/targets\n    query:\n      state: active\n    pagination:\n      kind: none\n    record:\n      entity: scrape_target\n      items: data.activeTargets\n      id: scrapeUrl\n      updated_at: lastScrape\nrate_limit:\n  max_rps: 1\n  honor_retry_after: true\n",
+  "fixtures": {
+    "synthetic": true,
+    "configuration": {
+      "servers": [
+        "main"
+      ]
+    },
+    "resources": [
+      "main"
+    ],
+    "exchanges": [
+      {
+        "url": "https://prometheus.example.com/api/v1/status/buildinfo",
+        "status": 200,
+        "body": {
+          "status": "success",
+          "data": {
+            "version": "3.15.1"
+          }
+        }
+      },
+      {
+        "url": "https://prometheus.example.com/api/v1/query?query=up",
+        "status": 200,
+        "body": {
+          "status": "success",
+          "data": {
+            "resultType": "vector",
+            "result": [
+              {
+                "metric": {
+                  "__name__": "up",
+                  "instance": "node-1.example.com:9100",
+                  "job": "api"
+                },
+                "value": [
+                  1793766316.34,
+                  "1"
+                ]
+              },
+              {
+                "metric": {
+                  "__name__": "up",
+                  "instance": "node-2.example.com:9100",
+                  "job": "api"
+                },
+                "value": [
+                  1793766316.34,
+                  "0"
+                ]
+              },
+              {
+                "metric": {
+                  "__name__": "up",
+                  "instance": "node-3.example.com:9100",
+                  "job": "stream"
+                },
+                "value": [
+                  1793766316.34,
+                  "1"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "url": "https://prometheus.example.com/api/v1/query?query=sum+by+%28job%29+%28rate%28http_requests_total%7Bcode%3D%22200%22%7D%5B30m%5D%29%29",
+        "status": 200,
+        "body": {
+          "status": "success",
+          "data": {
+            "resultType": "vector",
+            "result": [
+              {
+                "metric": {
+                  "job": "api"
+                },
+                "value": [
+                  1793766316.34,
+                  "12.5"
+                ]
+              },
+              {
+                "metric": {
+                  "job": "stream"
+                },
+                "value": [
+                  1793766316.34,
+                  "NaN"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      {
+        "url": "https://prometheus.example.com/api/v1/targets?state=active",
+        "status": 200,
+        "body": {
+          "status": "success",
+          "data": {
+            "activeTargets": [
+              {
+                "discoveredLabels": {
+                  "__address__": "node-1.example.com:9100",
+                  "job": "api"
+                },
+                "labels": {
+                  "instance": "node-1.example.com:9100",
+                  "job": "api"
+                },
+                "scrapePool": "api",
+                "scrapeUrl": "http://node-1.example.com:9100/metrics",
+                "globalUrl": "http://node-1.example.com:9100/metrics",
+                "lastError": "",
+                "lastScrape": "2026-11-04T04:25:12Z",
+                "lastScrapeDuration": 0.0031,
+                "health": "up",
+                "scrapeInterval": "15s",
+                "scrapeTimeout": "10s"
+              }
+            ],
+            "droppedTargets": []
+          }
+        }
+      }
+    ],
+    "fetches": [
+      {
+        "resource": "main",
+        "capability": "up",
+        "limit": 10,
+        "ids": [
+          "0180bf1bbd102ea9b8bb90280215dd35fbb29b97f442b37022af40e77496731b",
+          "101e797e70009381a9b6f271c4ab494b2b0a67fa033a68ca865915d34102c659",
+          "79f58b29ad00baa78597bbde416afb08c033e30806dd4dd2d3f9e1ad9a93cc92"
+        ],
+        "next_cursor": "",
+        "checkpoint": "",
+        "complete": true,
+        "records": [
+          {
+            "entity": "up",
+            "id": "0180bf1bbd102ea9b8bb90280215dd35fbb29b97f442b37022af40e77496731b",
+            "created_at": "2026-11-04T04:25:16.34Z",
+            "updated_at": "",
+            "payload": {
+              "id": "0180bf1bbd102ea9b8bb90280215dd35fbb29b97f442b37022af40e77496731b",
+              "timestamp": "2026-11-04T04:25:16.34Z",
+              "value": "1",
+              "labels": {
+                "__name__": "up",
+                "instance": "node-1.example.com:9100",
+                "job": "api"
+              }
+            }
+          },
+          {
+            "entity": "up",
+            "id": "101e797e70009381a9b6f271c4ab494b2b0a67fa033a68ca865915d34102c659",
+            "created_at": "2026-11-04T04:25:16.34Z",
+            "updated_at": "",
+            "payload": {
+              "id": "101e797e70009381a9b6f271c4ab494b2b0a67fa033a68ca865915d34102c659",
+              "timestamp": "2026-11-04T04:25:16.34Z",
+              "value": "0",
+              "labels": {
+                "__name__": "up",
+                "instance": "node-2.example.com:9100",
+                "job": "api"
+              }
+            }
+          },
+          {
+            "entity": "up",
+            "id": "79f58b29ad00baa78597bbde416afb08c033e30806dd4dd2d3f9e1ad9a93cc92",
+            "created_at": "2026-11-04T04:25:16.34Z",
+            "updated_at": "",
+            "payload": {
+              "id": "79f58b29ad00baa78597bbde416afb08c033e30806dd4dd2d3f9e1ad9a93cc92",
+              "timestamp": "2026-11-04T04:25:16.34Z",
+              "value": "1",
+              "labels": {
+                "__name__": "up",
+                "instance": "node-3.example.com:9100",
+                "job": "stream"
+              }
+            }
+          }
+        ],
+        "created_at": [
+          "2026-11-04T04:25:16.34Z",
+          "2026-11-04T04:25:16.34Z",
+          "2026-11-04T04:25:16.34Z"
+        ]
+      },
+      {
+        "resource": "main",
+        "capability": "request_rate",
+        "limit": 10,
+        "ids": [
+          "9186bd83f0580e27e9ba1570467813007baed242dc314a3e92a5313b5bfba88b",
+          "beb5991bce3c351b4cddde95d2d74bb8e55bab5039bf62a6e28d2530c8260887"
+        ],
+        "next_cursor": "",
+        "checkpoint": "",
+        "complete": true,
+        "records": [
+          {
+            "entity": "request_rate",
+            "id": "9186bd83f0580e27e9ba1570467813007baed242dc314a3e92a5313b5bfba88b",
+            "created_at": "2026-11-04T04:25:16.34Z",
+            "updated_at": "",
+            "payload": {
+              "id": "9186bd83f0580e27e9ba1570467813007baed242dc314a3e92a5313b5bfba88b",
+              "timestamp": "2026-11-04T04:25:16.34Z",
+              "value": "12.5",
+              "labels": {
+                "job": "api"
+              }
+            }
+          },
+          {
+            "entity": "request_rate",
+            "id": "beb5991bce3c351b4cddde95d2d74bb8e55bab5039bf62a6e28d2530c8260887",
+            "created_at": "2026-11-04T04:25:16.34Z",
+            "updated_at": "",
+            "payload": {
+              "id": "beb5991bce3c351b4cddde95d2d74bb8e55bab5039bf62a6e28d2530c8260887",
+              "timestamp": "2026-11-04T04:25:16.34Z",
+              "value": "NaN",
+              "labels": {
+                "job": "stream"
+              }
+            }
+          }
+        ],
+        "created_at": [
+          "2026-11-04T04:25:16.34Z",
+          "2026-11-04T04:25:16.34Z"
+        ]
+      },
+      {
+        "resource": "main",
+        "capability": "targets",
+        "limit": 10,
+        "ids": [
+          "http://node-1.example.com:9100/metrics"
+        ],
+        "next_cursor": "",
+        "checkpoint": "",
+        "complete": true,
+        "records": [
+          {
+            "entity": "scrape_target",
+            "id": "http://node-1.example.com:9100/metrics",
+            "created_at": "",
+            "updated_at": "2026-11-04T04:25:12Z",
+            "payload": {
+              "discoveredLabels": {
+                "__address__": "node-1.example.com:9100",
+                "job": "api"
+              },
+              "labels": {
+                "instance": "node-1.example.com:9100",
+                "job": "api"
+              },
+              "scrapePool": "api",
+              "scrapeUrl": "http://node-1.example.com:9100/metrics",
+              "globalUrl": "http://node-1.example.com:9100/metrics",
+              "lastError": "",
+              "lastScrape": "2026-11-04T04:25:12Z",
+              "lastScrapeDuration": 0.0031,
+              "health": "up",
+              "scrapeInterval": "15s",
+              "scrapeTimeout": "10s"
+            }
+          }
+        ],
+        "updated_at": [
+          "2026-11-04T04:25:12Z"
+        ]
+      }
+    ]
+  },
+  "view_corpus": [
+    {
+      "name": "up",
+      "dataset": "up",
+      "fields": [
+        {
+          "name": "sampled_at",
+          "type": "timestamp",
+          "path": "timestamp"
+        },
+        {
+          "name": "up",
+          "type": "number",
+          "path": "value"
+        },
+        {
+          "name": "job",
+          "type": "text",
+          "path": "labels.job"
+        },
+        {
+          "name": "instance",
+          "type": "text",
+          "path": "labels.instance"
+        }
+      ]
+    },
+    {
+      "name": "request_rate",
+      "dataset": "request_rate",
+      "fields": [
+        {
+          "name": "sampled_at",
+          "type": "timestamp",
+          "path": "timestamp"
+        },
+        {
+          "name": "requests_per_second",
+          "type": "number",
+          "path": "value"
+        },
+        {
+          "name": "job",
+          "type": "text",
+          "path": "labels.job"
+        }
+      ]
+    },
+    {
+      "name": "scrape_targets",
+      "dataset": "targets",
+      "fields": [
+        {
+          "name": "scrape_url",
+          "type": "text",
+          "path": "scrapeUrl"
+        },
+        {
+          "name": "job",
+          "type": "text",
+          "path": "labels.job"
+        },
+        {
+          "name": "health",
+          "type": "text"
+        },
+        {
+          "name": "last_error",
+          "type": "text",
+          "path": "lastError"
+        },
+        {
+          "name": "last_scrape",
+          "type": "timestamp",
+          "path": "lastScrape"
+        }
+      ]
+    }
+  ],
+  "connection_requirements": {
+    "credential": "service_account",
+    "mode": "pasted_api_key",
+    "read_scopes": [
+      "read"
+    ],
+    "instructions": "Paste username:password for the basic auth in front of your Prometheus (basic_auth_users in its web config file, or your proxy's). Use a user that can only read. Fixtures are synthetic."
+  }
+}
